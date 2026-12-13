@@ -1,0 +1,14 @@
+{
+  "what": "A record of how many hours of electricity a home really got, worked out from on and off reports, with every number traceable to the reports behind it.",
+  "how": "Phones save each tap in IndexedDB and send batches when they can. The API stores them append-only and ignores repeats. A pure engine works out on, off and unknown time again from all the reports whenever anything new arrives.",
+  "problem": "People are billed for hours of supply they can't easily check.",
+  "stack": ["TypeScript", "Next.js", "React", "PostgreSQL", "IndexedDB", "Vitest", "PGlite"],
+  "nodes": [
+    {"id": "phone", "label": "Phone page", "tech": "PWA + IndexedDB", "col": 0, "row": 0, "does": "One tap saves a report on the phone, then sends it when there is a network.", "tradeoff": "A report only counts as sent once the server lists it back, so some batches are sent twice."},
+    {"id": "api", "label": "Ingest API", "tech": "Next.js route", "col": 1, "row": 0, "does": "Checks each batch and saves it. A repeat hits the primary key and is ignored.", "tradeoff": "Every report needs an ID made on the phone."},
+    {"id": "db", "label": "Observations", "tech": "PostgreSQL", "col": 2, "row": 0, "does": "Keeps every report exactly as it came. A trigger refuses edits and deletes.", "tradeoff": "More storage, but any total can be checked and worked out again."},
+    {"id": "engine", "label": "Interval engine", "tech": "TypeScript", "col": 1, "row": 1, "does": "Turns reports into on, off and unknown time, Lagos days and a confidence score. Late reports mean working it all out again.", "tradeoff": "Gaps are marked unknown instead of guessed, so totals look less tidy."},
+    {"id": "view", "label": "Timeline", "tech": "React", "col": 0, "row": 1, "does": "Shows days, hours and why each result came out the way it did. Exports CSV.", "tradeoff": "Explaining confidence takes more screen than a single number."}
+  ],
+  "edges": [["phone", "api"], ["api", "db"], ["db", "engine"], ["phone", "engine"], ["engine", "view"]]
+}

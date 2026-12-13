@@ -1,0 +1,45 @@
+## The problem
+
+In Nigeria, electricity tariffs are set in bands by the hours of supply an area is meant to get. Most people have no record of how many hours they actually got.
+
+LightLog is a simple way to keep one. Tap when the light goes on or off. It works with no network, and each number on the screen can be traced back to the taps behind it. It's a record of what people reported. It isn't a meter, and it doesn't prove anyone is owed compensation.
+
+<Architecture />
+
+## Why this, not that
+
+<Decision chose="Store reports, work out hours from them every time" instead="Store a running total of hours" cost="The engine reruns over all the reports whenever one arrives.">
+Reports arrive late and out of order from phones that were offline. Because nothing is updated in place, a late report just means working it out again, and the answer never depends on arrival order.
+</Decision>
+
+<Decision chose="Unknown as a real state" instead="Assume the power stayed as last reported" cost="Totals have gaps, and people have to read three colours, not two.">
+A report is believed for 12 hours. After that, or when devices disagree equally, the time is unknown. A guess would make the record look tidier and be worth less.
+</Decision>
+
+<Decision chose="An ID made on the phone, and a primary key" instead="IDs made by the server" cost="Every client must make a good random ID.">
+A phone that never heard back sends the same batch again. The database ignores the repeats, so a retry can never count a report twice.
+</Decision>
+
+<Decision chose="Correct the phone's clock using the time it sent the batch" instead="Trust the phone's clock" cost="A clock changed between tapping and sending is still wrong.">
+If a phone says it sent a batch at 11:30 and the server got it at 08:30, its clock is three hours fast. That difference is taken off its reports.
+</Decision>
+
+<h2 id="mistakes">Mistakes I made</h2>
+
+<Mistake title="A batch with null in it crashed the API" symptom="My first API test sent a valid report followed by null and got a TypeError instead of a 400." cause="The check read the report's state before checking that the report was an object." fix="Every check now copes with a missing item. In the running app this would have shown as 'database not available', which would have sent me looking in the wrong place." />
+
+<Mistake title="Demo homes could cancel themselves out" symptom="I found it while reading the street simulation before its first run." cause="A home checks in at the start of a minute. Cutting the power in that same minute would make it report on and off at the same moment, and the engine ignores a device that does that." fix="Button presses happen one second after the check-in." />
+
+## Results
+
+- 41 automated tests on my machine. The API tests also run against a PostgreSQL server in CI.
+- 500 random logs, with late reports and wrong clocks, check that the time always adds up to 24 hours a day with no gaps or overlaps.
+- Reports given in 200 different orders always produce the same answer.
+- Five copies of the same batch sent at once save it once.
+- In Chrome, the page kept working with the network off: reports stayed on the phone, marked as waiting.
+
+I haven't tested it on a real phone or over a mobile network.
+
+## What I'd do next
+
+Try it with a few households, add a way to revoke a shared household key, and show which reports are still waiting on the timeline itself.
